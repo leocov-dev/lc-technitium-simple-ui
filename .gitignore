@@ -1,0 +1,17 @@
+.env
+.env.local
+.env.*.local
+
+# Local compose/runtime secrets
+examples/.env
+
+# Build outputs
+dist/
+bin/
+
+# IDE/editor
+.idea/
+.vscode/
+
+# OS junk
+.DS_Store

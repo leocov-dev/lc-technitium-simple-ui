@@ -1,0 +1,323 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "contact": {}
+    },
+    "paths": {
+        "/api/blocking/disable": {
+            "post": {
+                "description": "Disables Technitium blocking for the requested duration in minutes.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blocking"
+                ],
+                "summary": "Temporarily disable blocking",
+                "parameters": [
+                    {
+                        "description": "Disable request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.DisableRequestDoc"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.DisableResponseDoc"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "504": {
+                        "description": "Gateway Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/blocking/restore": {
+            "post": {
+                "description": "Re-enables Technitium blocking immediately.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blocking"
+                ],
+                "summary": "Restore blocking now",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.RestoreResponseDoc"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "504": {
+                        "description": "Gateway Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/status": {
+            "get": {
+                "description": "Returns current Technitium blocking state and preset configuration.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blocking"
+                ],
+                "summary": "Get blocking status",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.StatusResponseDoc"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "504": {
+                        "description": "Gateway Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    }
+                }
+            }
+        },
+        "/healthz": {
+            "get": {
+                "description": "Returns service health and build version tag.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "health"
+                ],
+                "summary": "Health check",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.HealthResponseDoc"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "internal_httpapi.BlockingStatusDoc": {
+            "type": "object",
+            "properties": {
+                "block_list_count": {
+                    "type": "integer"
+                },
+                "blocking_enabled": {
+                    "type": "boolean"
+                },
+                "blocking_type": {
+                    "type": "string"
+                },
+                "disable_preset_minutes": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "max_disable_minutes": {
+                    "type": "integer"
+                },
+                "min_disable_minutes": {
+                    "type": "integer"
+                },
+                "remaining_disable_seconds": {
+                    "type": "integer"
+                },
+                "retrieved_at": {
+                    "type": "string"
+                },
+                "source_server": {
+                    "type": "string"
+                },
+                "temporary_disable_till": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_httpapi.DisableRequestDoc": {
+            "type": "object",
+            "properties": {
+                "minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "internal_httpapi.DisableResponseDataDoc": {
+            "type": "object",
+            "properties": {
+                "requested_minutes": {
+                    "type": "integer"
+                },
+                "status": {
+                    "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                }
+            }
+        },
+        "internal_httpapi.DisableResponseDoc": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_httpapi.DisableResponseDataDoc"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "internal_httpapi.ErrorPayloadDoc": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_httpapi.ErrorResponseDoc": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "$ref": "#/definitions/internal_httpapi.ErrorPayloadDoc"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "internal_httpapi.HealthResponseDoc": {
+            "type": "object",
+            "properties": {
+                "ok": {
+                    "type": "boolean"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_httpapi.RestoreResponseDataDoc": {
+            "type": "object",
+            "properties": {
+                "restored": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                }
+            }
+        },
+        "internal_httpapi.RestoreResponseDoc": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_httpapi.RestoreResponseDataDoc"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "internal_httpapi.StatusResponseDoc": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                },
+                "ok": {
+                    "type": "boolean"
+                }
+            }
+        }
+    }
+}

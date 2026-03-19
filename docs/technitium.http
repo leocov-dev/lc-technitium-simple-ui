@@ -1,0 +1,28 @@
+### 1) Current blocking state
+GET {{baseUrl}}/api/settings/get?token={{token}}
+Accept: application/json
+
+### 2) Disable blocking for a preset duration (POST form)
+POST {{baseUrl}}/api/settings/temporaryDisableBlocking
+Content-Type: application/x-www-form-urlencoded
+Accept: application/json
+
+token={{token}}&minutes={{presetMinutes}}
+
+### 3) Disable blocking for a custom duration (POST form)
+POST {{baseUrl}}/api/settings/temporaryDisableBlocking
+Content-Type: application/x-www-form-urlencoded
+Accept: application/json
+
+token={{token}}&minutes={{customMinutes}}
+
+### 4) Restore blocking on demand (confirmed: minutes=0)
+POST {{baseUrl}}/api/settings/temporaryDisableBlocking
+Content-Type: application/x-www-form-urlencoded
+Accept: application/json
+
+token={{token}}&minutes=0
+
+### 5) Verify state again after restore
+GET {{baseUrl}}/api/settings/get?token={{token}}
+Accept: application/json

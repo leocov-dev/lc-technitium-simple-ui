@@ -1,0 +1,209 @@
+definitions:
+  internal_httpapi.BlockingStatusDoc:
+    properties:
+      block_list_count:
+        type: integer
+      blocking_enabled:
+        type: boolean
+      blocking_type:
+        type: string
+      disable_preset_minutes:
+        items:
+          type: integer
+        type: array
+      max_disable_minutes:
+        type: integer
+      min_disable_minutes:
+        type: integer
+      remaining_disable_seconds:
+        type: integer
+      retrieved_at:
+        type: string
+      source_server:
+        type: string
+      temporary_disable_till:
+        type: string
+    type: object
+  internal_httpapi.DisableRequestDoc:
+    properties:
+      minutes:
+        type: integer
+    type: object
+  internal_httpapi.DisableResponseDataDoc:
+    properties:
+      requested_minutes:
+        type: integer
+      status:
+        $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+    type: object
+  internal_httpapi.DisableResponseDoc:
+    properties:
+      data:
+        $ref: '#/definitions/internal_httpapi.DisableResponseDataDoc'
+      ok:
+        type: boolean
+    type: object
+  internal_httpapi.ErrorPayloadDoc:
+    properties:
+      code:
+        type: string
+      details:
+        additionalProperties: true
+        type: object
+      message:
+        type: string
+    type: object
+  internal_httpapi.ErrorResponseDoc:
+    properties:
+      error:
+        $ref: '#/definitions/internal_httpapi.ErrorPayloadDoc'
+      ok:
+        type: boolean
+    type: object
+  internal_httpapi.HealthResponseDoc:
+    properties:
+      ok:
+        type: boolean
+      version:
+        type: string
+    type: object
+  internal_httpapi.RestoreResponseDataDoc:
+    properties:
+      restored:
+        type: boolean
+      status:
+        $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+    type: object
+  internal_httpapi.RestoreResponseDoc:
+    properties:
+      data:
+        $ref: '#/definitions/internal_httpapi.RestoreResponseDataDoc'
+      ok:
+        type: boolean
+    type: object
+  internal_httpapi.StatusResponseDoc:
+    properties:
+      data:
+        $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+      ok:
+        type: boolean
+    type: object
+info:
+  contact: {}
+paths:
+  /api/blocking/disable:
+    post:
+      consumes:
+      - application/json
+      description: Disables Technitium blocking for the requested duration in minutes.
+      parameters:
+      - description: Disable request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_httpapi.DisableRequestDoc'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_httpapi.DisableResponseDoc'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+      summary: Temporarily disable blocking
+      tags:
+      - blocking
+  /api/blocking/restore:
+    post:
+      consumes:
+      - application/json
+      description: Re-enables Technitium blocking immediately.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_httpapi.RestoreResponseDoc'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+      summary: Restore blocking now
+      tags:
+      - blocking
+  /api/status:
+    get:
+      description: Returns current Technitium blocking state and preset configuration.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_httpapi.StatusResponseDoc'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+      summary: Get blocking status
+      tags:
+      - blocking
+  /healthz:
+    get:
+      description: Returns service health and build version tag.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_httpapi.HealthResponseDoc'
+      summary: Health check
+      tags:
+      - health
+swagger: "2.0"

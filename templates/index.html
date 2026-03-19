@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Technitium Blocking Control</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Technitium Blocking Control</h1>
+      <p>UI talks only to this service. This service proxies Technitium API.</p>
+
+      <div class="grid">
+        <div class="stat"><div class="label">Blocking</div><div id="blocking-enabled" class="value">-</div></div>
+        <div class="stat"><div class="label">Disable Until</div><div id="disable-till" class="value">-</div></div>
+        <div class="stat"><div class="label">Remaining</div><div id="remaining" class="value">-</div></div>
+        <div class="stat"><div class="label">Server</div><div id="source-server" class="value">-</div></div>
+      </div>
+
+      <div>
+        <div class="label">Preset Durations (minutes)</div>
+        <div id="preset-row" class="row"></div>
+      </div>
+
+      <div class="actions">
+        <div class="label">Custom Disable (minutes)</div>
+        <form id="custom-form" class="row">
+          <input id="custom-minutes" type="number" min="1" step="1" required>
+          <button class="primary" type="submit">Disable Blocking</button>
+          <button id="restore-btn" class="danger" type="button">Restore Blocking Now</button>
+        </form>
+      </div>
+
+      <div id="message" class="message"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
