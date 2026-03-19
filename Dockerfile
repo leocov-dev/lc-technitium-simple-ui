@@ -12,16 +12,16 @@ ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -ldflags "-s -w -X 'lc-technitium-simple-ui/internal/buildinfo.VersionTag=${VERSION_TAG}'" \
-    -o /out/technitium-proxy ./cmd/server
+    -o /out/server ./cmd/server
 
 FROM gcr.io/distroless/base-debian12:nonroot
 
 WORKDIR /app
 
-COPY --from=builder /out/technitium-proxy /app/technitium-proxy
+COPY --from=builder /out/server /app/server
 COPY --from=builder /src/templates /app/templates
 COPY --from=builder /src/static /app/static
 
 EXPOSE 8080
 
-ENTRYPOINT ["/app/technitium-proxy"]
+ENTRYPOINT ["/app/server"]

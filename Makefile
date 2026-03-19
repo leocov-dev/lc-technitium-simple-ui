@@ -1,4 +1,4 @@
-APP_NAME := technitium-proxy
+APP_NAME := server
 OUT_DIR := dist
 BIN_PATH := $(OUT_DIR)/$(APP_NAME)
 
