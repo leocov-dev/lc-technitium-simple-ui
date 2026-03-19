@@ -1,8 +1,12 @@
 (function () {
   var inflight = false;
   var pollMs = 10000;
+  var fastPollMs = 1000;
   var failCount = 0;
   var currentPresets = "";
+  var lastRemainingSeconds = 0;
+  var lastBlockingEnabled = true;
+  var messageTimer = null;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -14,12 +18,25 @@
   }
 
   function setMessage(kind, text) {
+    if (messageTimer) {
+      clearTimeout(messageTimer);
+      messageTimer = null;
+    }
     var msg = byId("message");
     msg.className = "message show " + (kind || "");
     msg.textContent = text || "";
+    if (kind === "ok") {
+      messageTimer = setTimeout(function () {
+        clearMessage();
+      }, 5000);
+    }
   }
 
   function clearMessage() {
+    if (messageTimer) {
+      clearTimeout(messageTimer);
+      messageTimer = null;
+    }
     var msg = byId("message");
     msg.className = "message";
     msg.textContent = "";
@@ -50,11 +67,11 @@
   }
 
   function renderStatus(data) {
-    setText("blocking-enabled", data.blocking_enabled ? "Enabled" : "Temporarily Disabled");
-    byId("blocking-enabled").className = "value " + (data.blocking_enabled ? "status-ok" : "status-bad");
-    setText("disable-till", data.temporary_disable_till || "-");
-    setText("remaining", formatRemaining(data.remaining_disable_seconds || 0));
-    setText("source-server", data.source_server || "-");
+    lastBlockingEnabled = Boolean(data.blocking_enabled);
+    setText("blocking-enabled", lastBlockingEnabled ? "Enabled" : "Disabled");
+    byId("blocking-enabled").className = "status-pill " + (lastBlockingEnabled ? "status-ok" : "status-bad");
+    lastRemainingSeconds = Number(data.remaining_disable_seconds || 0);
+    setText("remaining", formatRemaining(lastRemainingSeconds));
     renderPresets(data.disable_preset_minutes || []);
 
     var custom = byId("custom-minutes");
@@ -126,10 +143,11 @@
   byId("restore-btn").addEventListener("click", function () { restore(); });
 
   function schedule() {
-    var backoff = Math.min(failCount, 2) + 1;
+    var shouldFastPoll = !lastBlockingEnabled && lastRemainingSeconds <= 60;
+    var basePollMs = shouldFastPoll ? fastPollMs : pollMs;
     setTimeout(function () {
       loadStatus().finally(schedule);
-    }, pollMs * backoff);
+    }, basePollMs);
   }
 
   loadStatus().finally(schedule);

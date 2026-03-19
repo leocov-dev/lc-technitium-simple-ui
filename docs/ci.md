@@ -10,7 +10,7 @@ Runs on:
 
 Jobs:
 - `test`: runs `make test`
-- `build`: runs `make build VERSION_TAG=ci` and uploads `dist/technitium-proxy` artifact
+- `build`: runs `make build VERSION_TAG=ci` and uploads `dist/server` artifact
 - `docs`: runs `make docs` and fails if generated Swagger files are not committed
 - `docker-image`: builds Docker image locally in CI (`technitium-proxy:ci`)
 
