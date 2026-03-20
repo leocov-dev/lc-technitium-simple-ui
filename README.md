@@ -7,7 +7,7 @@ the ad blocking.
 
 This service is stateless and lightweight, it is easy to deploy and use.
 
-![screenshot.png](docs/img/screenshot.png)
+<img src="docs/img/screenshot.png" width="550">
 
 ## Quickstart
 
