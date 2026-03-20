@@ -7,6 +7,8 @@ the ad blocking.
 
 This service is stateless and lightweight, it is easy to deploy and use.
 
+![screenshot.png](docs/img/screenshot.png)
+
 ## Quickstart
 
 See the example [docker-compose.yml](examples/docker-compose.yml) file.
@@ -29,3 +31,7 @@ make run
 # build the binary
 make build
 ```
+
+UI loads at `http://localhost:8080`
+
+Swagger doc is available at `http://localhost:8080/swagger/index.html`
