@@ -20,8 +20,6 @@ WORKDIR /app
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /out/server /app/server
-COPY --from=builder /src/templates /app/templates
-COPY --from=builder /src/static /app/static
 
 EXPOSE 8080
 

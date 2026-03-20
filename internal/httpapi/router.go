@@ -1,6 +1,9 @@
 package httpapi
 
 import (
+	"io/fs"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	swaggerfiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
@@ -10,8 +13,10 @@ import (
 )
 
 func RegisterRoutes(r *gin.Engine, cfg config.Config, client *technitium.Client) {
-	r.LoadHTMLGlob("templates/*.html")
-	r.Static("/static", "./static")
+	r.SetHTMLTemplate(templates)
+
+	staticSub, _ := fs.Sub(staticFS, "static")
+	r.StaticFS("/static", http.FS(staticSub))
 
 	h := &Handler{cfg: cfg, client: client}
 
