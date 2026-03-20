@@ -1,18 +1,9 @@
 services:
-  technitium-proxy:
-    image: ghcr.io/REPLACE_WITH_OWNER/REPLACE_WITH_REPO:v0.0.1
-    container_name: technitium-proxy
+  simple-ui:
+    image: ghcr.io/leocov-dev/lc-technitium-simple-ui:latest
     restart: unless-stopped
     ports:
       - "8080:8080"
-    env_file:
-      - .env
     environment:
-      HTTP_LISTEN_ADDR: ${HTTP_LISTEN_ADDR:-:8080}
       TECHNITIUM_BASE_URL: ${TECHNITIUM_BASE_URL}
       TECHNITIUM_TOKEN: ${TECHNITIUM_TOKEN}
-      TECHNITIUM_TIMEOUT_SECONDS: ${TECHNITIUM_TIMEOUT_SECONDS:-5}
-      MIN_DISABLE_MINUTES: ${MIN_DISABLE_MINUTES:-1}
-      MAX_DISABLE_MINUTES: ${MAX_DISABLE_MINUTES:-1440}
-      DISABLE_PRESETS_MINUTES: ${DISABLE_PRESETS_MINUTES:-1,5,10,60}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
