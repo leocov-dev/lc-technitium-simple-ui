@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 
 	"lc-technitium-simple-ui/internal/technitium"
 )
@@ -35,8 +37,10 @@ func (h *Handler) toBlockingStatus(s technitium.Settings, now time.Time) blockin
 }
 
 func (h *Handler) writeUpstreamError(c *gin.Context, err error) {
-	upErr, ok := err.(*technitium.UpstreamError)
-	if !ok {
+	h.logUpstreamError(c, err)
+
+	var upErr *technitium.UpstreamError
+	if !errors.As(err, &upErr) {
 		h.writeError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error", nil)
 		return
 	}
@@ -51,6 +55,13 @@ func (h *Handler) writeUpstreamError(c *gin.Context, err error) {
 	default:
 		h.writeError(c, http.StatusBadGateway, "UPSTREAM_ERROR", upErr.Message, nil)
 	}
+}
+
+func (h *Handler) logUpstreamError(c *gin.Context, err error) {
+	h.logger.WithError(err).WithFields(logrus.Fields{
+		"method": c.Request.Method,
+		"path":   c.Request.URL.Path,
+	}).Warn("technitium request failed")
 }
 
 func (h *Handler) writeError(c *gin.Context, status int, code, message string, details interface{}) {
