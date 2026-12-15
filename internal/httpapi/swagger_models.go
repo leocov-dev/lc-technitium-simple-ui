@@ -34,8 +34,8 @@ type DisableRequestDoc struct {
 }
 
 type DisableResponseDataDoc struct {
-	RequestedMinutes int               `json:"requested_minutes"`
-	Status           BlockingStatusDoc `json:"status"`
+	RequestedMinutes int                `json:"requested_minutes"`
+	Status           *BlockingStatusDoc `json:"status" extensions:"x-nullable"`
 }
 
 type DisableResponseDoc struct {
@@ -44,8 +44,8 @@ type DisableResponseDoc struct {
 }
 
 type RestoreResponseDataDoc struct {
-	Restored bool              `json:"restored"`
-	Status   BlockingStatusDoc `json:"status"`
+	Restored bool               `json:"restored"`
+	Status   *BlockingStatusDoc `json:"status" extensions:"x-nullable"`
 }
 
 type RestoreResponseDoc struct {

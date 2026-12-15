@@ -1,7 +1,12 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"net/http"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -41,13 +46,42 @@ func main() {
 		c.AbortWithStatus(http.StatusInternalServerError)
 	}))
 
-	httpapi.RegisterRoutes(r, cfg, client)
+	httpapi.RegisterRoutes(r, cfg, client, logger)
 
 	logger.WithFields(logrus.Fields{
 		"listen_addr": cfg.ListenAddr,
 		"version":     buildinfo.VersionTag,
 	}).Info("server starting")
-	if err := r.Run(cfg.ListenAddr); err != nil {
-		logger.WithError(err).Fatal("server error")
+
+	// A change makes two upstream calls, so responses need room for both timeouts.
+	requestBudget := 2*cfg.TechnitiumTimeout + 5*time.Second
+	srv := &http.Server{
+		Addr:              cfg.ListenAddr,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10*time.Second + requestBudget,
+		IdleTimeout:       2 * time.Minute,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.ListenAndServe() }()
+
+	select {
+	case err := <-serveErr:
+		if !errors.Is(err, http.ErrServerClosed) {
+			logger.WithError(err).Fatal("server error")
+		}
+	case <-ctx.Done():
+		stop()
+		logger.Info("server shutting down")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), requestBudget)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			logger.WithError(err).Error("shutdown error")
+		}
 	}
 }

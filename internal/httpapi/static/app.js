@@ -4,8 +4,11 @@
   var fastPollMs = 1000;
   var failCount = 0;
   var currentPresets = "";
-  var lastRemainingSeconds = 0;
-  var lastBlockingEnabled = true;
+  var maxBackoffMs = 30000;
+  var expiryGraceMs = 30000;
+  var disabledUntil = null;
+  var actionGeneration = 0;
+  var refreshErrorShown = false;
   var messageTimer = null;
 
   function byId(id) { return document.getElementById(id); }
@@ -22,6 +25,7 @@
       clearTimeout(messageTimer);
       messageTimer = null;
     }
+    refreshErrorShown = false;
     var msg = byId("message");
     msg.className = "message show " + (kind || "");
     msg.textContent = text || "";
@@ -37,6 +41,7 @@
       clearTimeout(messageTimer);
       messageTimer = null;
     }
+    refreshErrorShown = false;
     var msg = byId("message");
     msg.className = "message";
     msg.textContent = "";
@@ -47,6 +52,22 @@
     var m = Math.floor(sec / 60);
     var s = sec % 60;
     return m + "m " + s + "s";
+  }
+
+  // Uses the server's remaining seconds so a wrong browser clock does not matter.
+  function updateDeadline(enabled, data) {
+    var remaining = Number(data.remaining_disable_seconds || 0);
+    if (enabled || !data.temporary_disable_till) {
+      disabledUntil = null;
+    } else if (remaining > 0) {
+      disabledUntil = Date.now() + remaining * 1000;
+    }
+    // Otherwise the timer just expired: keep the old deadline.
+  }
+
+  function renderRemaining() {
+    var left = disabledUntil === null ? 0 : Math.ceil((disabledUntil - Date.now()) / 1000);
+    setText("remaining", formatRemaining(left));
   }
 
   function renderPresets(presets) {
@@ -67,11 +88,11 @@
   }
 
   function renderStatus(data) {
-    lastBlockingEnabled = Boolean(data.blocking_enabled);
-    setText("blocking-enabled", lastBlockingEnabled ? "Enabled" : "Disabled");
-    byId("blocking-enabled").className = "status-pill " + (lastBlockingEnabled ? "status-ok" : "status-bad");
-    lastRemainingSeconds = Number(data.remaining_disable_seconds || 0);
-    setText("remaining", formatRemaining(lastRemainingSeconds));
+    var enabled = Boolean(data.blocking_enabled);
+    setText("blocking-enabled", enabled ? "Enabled" : "Disabled");
+    byId("blocking-enabled").className = "status-pill " + (enabled ? "status-ok" : "status-bad");
+    updateDeadline(enabled, data);
+    renderRemaining();
     renderPresets(data.disable_preset_minutes || []);
 
     var custom = byId("custom-minutes");
@@ -95,43 +116,58 @@
 
   function loadStatus() {
     if (inflight) return Promise.resolve();
+    var generation = actionGeneration;
     return api("/api/status", { method: "GET" }).then(function (body) {
+      if (generation !== actionGeneration) return;
       failCount = 0;
+      if (refreshErrorShown) clearMessage();
       renderStatus(body.data);
     }).catch(function (err) {
+      if (generation !== actionGeneration) return;
       failCount += 1;
       setMessage("err", "Status refresh failed: " + err.message);
+      refreshErrorShown = true;
+    });
+  }
+
+  function setInflight(value) {
+    inflight = value;
+    document.querySelectorAll("button").forEach(function (btn) { btn.disabled = value; });
+  }
+
+  // Bumping actionGeneration discards any poll that started before the action.
+  function runAction(path, payload, failPrefix, successText) {
+    if (inflight) return Promise.resolve();
+    actionGeneration += 1;
+    setInflight(true);
+    clearMessage();
+    var statusKnown = true;
+    return api(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (body) {
+      statusKnown = Boolean(body.data.status);
+      if (statusKnown) renderStatus(body.data.status);
+      setMessage("ok", successText(body.data));
+    }).catch(function (err) {
+      setMessage("err", failPrefix + err.message);
+    }).finally(function () {
+      setInflight(false);
+      if (!statusKnown) return loadStatus();
     });
   }
 
   function disable(minutes) {
-    inflight = true;
-    clearMessage();
-    return api("/api/blocking/disable", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ minutes: Number(minutes) })
-    }).then(function (body) {
-      renderStatus(body.data.status);
-      setMessage("ok", "Blocking disabled for " + body.data.requested_minutes + " minute(s).");
-    }).catch(function (err) {
-      setMessage("err", "Disable failed: " + err.message);
-    }).finally(function () { inflight = false; });
+    return runAction("/api/blocking/disable", { minutes: Number(minutes) }, "Disable failed: ", function (data) {
+      return "Blocking disabled for " + data.requested_minutes + " minute(s).";
+    });
   }
 
   function restore() {
-    inflight = true;
-    clearMessage();
-    return api("/api/blocking/restore", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}"
-    }).then(function (body) {
-      renderStatus(body.data.status);
-      setMessage("ok", "Blocking restored.");
-    }).catch(function (err) {
-      setMessage("err", "Restore failed: " + err.message);
-    }).finally(function () { inflight = false; });
+    return runAction("/api/blocking/restore", {}, "Restore failed: ", function () {
+      return "Blocking restored.";
+    });
   }
 
   byId("custom-form").addEventListener("submit", function (e) {
@@ -142,13 +178,21 @@
 
   byId("restore-btn").addEventListener("click", function () { restore(); });
 
-  function schedule() {
-    var shouldFastPoll = !lastBlockingEnabled && lastRemainingSeconds <= 60;
-    var basePollMs = shouldFastPoll ? fastPollMs : pollMs;
-    setTimeout(function () {
-      loadStatus().finally(schedule);
-    }, basePollMs);
+  function nextPollDelay() {
+    if (failCount > 0) return Math.min(failCount * pollMs, maxBackoffMs);
+    if (disabledUntil === null) return pollMs;
+    var left = disabledUntil - Date.now();
+    // Poll quickly around expiry to catch blocking coming back on.
+    if (left <= 0) return left > -expiryGraceMs ? fastPollMs : pollMs;
+    return Math.min(pollMs, Math.max(left, fastPollMs));
   }
 
+  function schedule() {
+    setTimeout(function () {
+      loadStatus().finally(schedule);
+    }, nextPollDelay());
+  }
+
+  setInterval(renderRemaining, 1000);
   loadStatus().finally(schedule);
 })();
