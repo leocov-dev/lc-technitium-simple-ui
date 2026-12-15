@@ -17,7 +17,9 @@ test:
 run:
 	go run -ldflags "$(LDFLAGS)" ./cmd/server
 
+# swag fails if modules are still downloading while it resolves dependencies
 docs:
+	go mod download
 	env -u GOROOT -u GOBIN go run github.com/swaggo/swag/cmd/swag@v1.16.4 init -g cmd/server/main.go -o internal/swaggerdocs --parseDependency --parseInternal
 
 clean:
