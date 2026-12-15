@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/api/blocking/disable": {
             "post": {
-                "description": "Disables Technitium blocking for the requested duration in minutes.",
+                "description": "Disables Technitium blocking for the requested duration in minutes. The returned status is null if the change succeeded but could not be read back.",
                 "consumes": [
                     "application/json"
                 ],
@@ -58,6 +58,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
                         }
                     },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -81,7 +87,7 @@ const docTemplate = `{
         },
         "/api/blocking/restore": {
             "post": {
-                "description": "Re-enables Technitium blocking immediately.",
+                "description": "Re-enables Technitium blocking immediately. The returned status is null if the change succeeded but could not be read back.",
                 "consumes": [
                     "application/json"
                 ],
@@ -101,6 +107,12 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/internal_httpapi.ErrorResponseDoc"
                         }
@@ -245,7 +257,12 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "status": {
-                    "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                        }
+                    ],
+                    "x-nullable": true
                 }
             }
         },
@@ -304,7 +321,12 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "status": {
-                    "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_httpapi.BlockingStatusDoc"
+                        }
+                    ],
+                    "x-nullable": true
                 }
             }
         },

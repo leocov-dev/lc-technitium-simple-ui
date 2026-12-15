@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"github.com/sirupsen/logrus"
+
 	"lc-technitium-simple-ui/internal/config"
 	"lc-technitium-simple-ui/internal/technitium"
 )
@@ -8,6 +10,7 @@ import (
 type Handler struct {
 	cfg    config.Config
 	client *technitium.Client
+	logger *logrus.Logger
 }
 
 type errorPayload struct {
@@ -46,15 +49,15 @@ type disableRequest struct {
 type disableResponse struct {
 	OK   bool `json:"ok"`
 	Data struct {
-		RequestedMinutes int            `json:"requested_minutes"`
-		Status           blockingStatus `json:"status"`
+		RequestedMinutes int             `json:"requested_minutes"`
+		Status           *blockingStatus `json:"status"`
 	} `json:"data"`
 }
 
 type restoreResponse struct {
 	OK   bool `json:"ok"`
 	Data struct {
-		Restored bool           `json:"restored"`
-		Status   blockingStatus `json:"status"`
+		Restored bool            `json:"restored"`
+		Status   *blockingStatus `json:"status"`
 	} `json:"data"`
 }

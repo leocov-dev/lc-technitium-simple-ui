@@ -2,11 +2,11 @@ package config
 
 import (
 	"fmt"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/spf13/viper"
 )
 
 type Config struct {
@@ -20,34 +20,14 @@ type Config struct {
 	LogLevel          string
 }
 
+var defaultPresets = []int{1, 5, 10, 60}
+
 func Load() (Config, error) {
-	v := viper.New()
-	v.AutomaticEnv()
-	v.SetDefault("HTTP_LISTEN_ADDR", ":8080")
-	v.SetDefault("TECHNITIUM_TIMEOUT_SECONDS", 5)
-	v.SetDefault("MIN_DISABLE_MINUTES", 1)
-	v.SetDefault("MAX_DISABLE_MINUTES", 1440)
-	v.SetDefault("LOG_LEVEL", "info")
-
 	cfg := Config{
-		ListenAddr:        strings.TrimSpace(v.GetString("HTTP_LISTEN_ADDR")),
-		TechnitiumBaseURL: strings.TrimRight(strings.TrimSpace(v.GetString("TECHNITIUM_BASE_URL")), "/"),
-		TechnitiumToken:   strings.TrimSpace(v.GetString("TECHNITIUM_TOKEN")),
-		TechnitiumTimeout: time.Duration(v.GetInt("TECHNITIUM_TIMEOUT_SECONDS")) * time.Second,
-		MinDisableMinutes: v.GetInt("MIN_DISABLE_MINUTES"),
-		MaxDisableMinutes: v.GetInt("MAX_DISABLE_MINUTES"),
-		DisablePresets:    []int{1, 5, 10, 60},
-		LogLevel:          strings.TrimSpace(v.GetString("LOG_LEVEL")),
-	}
-
-	if presets := strings.TrimSpace(v.GetString("DISABLE_PRESETS_MINUTES")); presets != "" {
-		parsed, err := parseIntList(presets)
-		if err != nil {
-			return Config{}, fmt.Errorf("parse DISABLE_PRESETS_MINUTES: %w", err)
-		}
-		if len(parsed) > 0 {
-			cfg.DisablePresets = parsed
-		}
+		ListenAddr:        envString("HTTP_LISTEN_ADDR", ":8080"),
+		TechnitiumBaseURL: strings.TrimRight(envString("TECHNITIUM_BASE_URL", ""), "/"),
+		TechnitiumToken:   envString("TECHNITIUM_TOKEN", ""),
+		LogLevel:          envString("LOG_LEVEL", "info"),
 	}
 
 	if cfg.TechnitiumBaseURL == "" {
@@ -56,14 +36,68 @@ func Load() (Config, error) {
 	if cfg.TechnitiumToken == "" {
 		return Config{}, fmt.Errorf("TECHNITIUM_TOKEN is required")
 	}
-	if cfg.MinDisableMinutes < 0 || cfg.MaxDisableMinutes < cfg.MinDisableMinutes {
-		return Config{}, fmt.Errorf("invalid min/max disable minute bounds")
+
+	timeoutSeconds, err := envPositiveInt("TECHNITIUM_TIMEOUT_SECONDS", 5)
+	if err != nil {
+		return Config{}, err
 	}
-	if cfg.LogLevel == "" {
-		cfg.LogLevel = "info"
+	cfg.TechnitiumTimeout = time.Duration(timeoutSeconds) * time.Second
+
+	if cfg.MinDisableMinutes, err = envPositiveInt("MIN_DISABLE_MINUTES", 1); err != nil {
+		return Config{}, err
+	}
+	if cfg.MaxDisableMinutes, err = envPositiveInt("MAX_DISABLE_MINUTES", 1440); err != nil {
+		return Config{}, err
+	}
+	if cfg.MaxDisableMinutes < cfg.MinDisableMinutes {
+		return Config{}, fmt.Errorf("MAX_DISABLE_MINUTES (%d) must not be less than MIN_DISABLE_MINUTES (%d)",
+			cfg.MaxDisableMinutes, cfg.MinDisableMinutes)
+	}
+
+	if cfg.DisablePresets, err = loadPresets(cfg.MinDisableMinutes, cfg.MaxDisableMinutes); err != nil {
+		return Config{}, err
 	}
 
 	return cfg, nil
+}
+
+// loadPresets rejects explicitly configured presets that are out of bounds, but
+// only filters the defaults so that narrowing the bounds alone stays valid.
+func loadPresets(minMinutes, maxMinutes int) ([]int, error) {
+	outOfBounds := func(n int) bool { return n < minMinutes || n > maxMinutes }
+
+	presets, err := parseIntList(envString("DISABLE_PRESETS_MINUTES", ""))
+	if err != nil {
+		return nil, fmt.Errorf("parse DISABLE_PRESETS_MINUTES: %w", err)
+	}
+	if len(presets) == 0 {
+		return slices.DeleteFunc(slices.Clone(defaultPresets), outOfBounds), nil
+	}
+	if i := slices.IndexFunc(presets, outOfBounds); i >= 0 {
+		return nil, fmt.Errorf("DISABLE_PRESETS_MINUTES: %d is outside the allowed range %d-%d",
+			presets[i], minMinutes, maxMinutes)
+	}
+	return presets, nil
+}
+
+// envString returns the trimmed value, treating an empty variable as unset.
+func envString(key, fallback string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func envPositiveInt(key string, fallback int) (int, error) {
+	raw := envString(key, "")
+	if raw == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return 0, fmt.Errorf("%s must be a whole number of at least 1, got %q", key, raw)
+	}
+	return n, nil
 }
 
 func parseIntList(raw string) ([]int, error) {

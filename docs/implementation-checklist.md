@@ -35,7 +35,7 @@ Last updated: 2026-03-19
 
 ### Internal endpoint mapping (decided)
 - `GET /api/status`
-  - Calls Technitium: `GET /api/settings/get?token=...`
+  - Calls Technitium: `POST /api/settings/get` with `token` in the form body
   - Returns normalized status fields:
     - `blocking_enabled` (from `response.enableBlocking`)
     - `temporary_disable_till` (from `response.temporaryDisableBlockingTill`, if present)
@@ -101,22 +101,22 @@ Last updated: 2026-03-19
 - [x] Handle transient errors without full UI reset.
 - [x] Confirm refresh interval target.
 
-### Proposed defaults (to confirm)
+### Current behavior
 - Poll interval: `10s`
 - Backoff on failures: `10s -> 20s -> 30s (cap)`
 
 ## 7. Security and operations
-- [ ] Keep Technitium credentials server-side only.
-- [x] Use `spf13/viper` for configuration loading.
-- [x] CSRF strategy for POST routes. *(accepted risk: internal-only deployment, no internet exposure)*
-- [ ] Request timeout and context cancellation.
+- [x] Keep Technitium credentials server-side only.
+- [x] Load configuration from environment variables (standard library).
+- [x] CSRF strategy for POST routes: cross-origin browser requests are rejected.
+- [x] Request timeout and context cancellation.
 - [x] Use `sirupsen/logrus` for structured logging.
 - [ ] Structured logs include request ID + upstream latency.
 - [x] Add health endpoint (`GET /healthz`).
 
 ## 8. Testing checklist
-- [ ] Unit tests for Technitium client with mocked upstream.
-- [ ] Handler tests for request validation and status codes.
+- [x] Unit tests for Technitium client with mocked upstream.
+- [x] Handler tests for request validation and status codes.
 - [ ] Manual test: disable with preset.
 - [ ] Manual test: disable with custom duration.
 - [ ] Manual test: restore blocking.

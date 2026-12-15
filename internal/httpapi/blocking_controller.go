@@ -9,7 +9,7 @@ import (
 
 // disableBlocking godoc
 // @Summary Temporarily disable blocking
-// @Description Disables Technitium blocking for the requested duration in minutes.
+// @Description Disables Technitium blocking for the requested duration in minutes. The returned status is null if the change succeeded but could not be read back.
 // @Tags blocking
 // @Accept json
 // @Produce json
@@ -17,6 +17,7 @@ import (
 // @Success 200 {object} DisableResponseDoc
 // @Failure 400 {object} ErrorResponseDoc
 // @Failure 401 {object} ErrorResponseDoc
+// @Failure 403 {object} ErrorResponseDoc
 // @Failure 502 {object} ErrorResponseDoc
 // @Failure 504 {object} ErrorResponseDoc
 // @Failure 500 {object} ErrorResponseDoc
@@ -40,26 +41,21 @@ func (h *Handler) disableBlocking(c *gin.Context) {
 		return
 	}
 
-	settings, err := h.client.GetSettings(c.Request.Context())
-	if err != nil {
-		h.writeUpstreamError(c, err)
-		return
-	}
-
 	resp := disableResponse{OK: true}
 	resp.Data.RequestedMinutes = req.Minutes
-	resp.Data.Status = h.toBlockingStatus(settings, time.Now().UTC())
+	resp.Data.Status = h.statusAfterChange(c)
 	c.JSON(http.StatusOK, resp)
 }
 
 // restoreBlocking godoc
 // @Summary Restore blocking now
-// @Description Re-enables Technitium blocking immediately.
+// @Description Re-enables Technitium blocking immediately. The returned status is null if the change succeeded but could not be read back.
 // @Tags blocking
 // @Accept json
 // @Produce json
 // @Success 200 {object} RestoreResponseDoc
 // @Failure 401 {object} ErrorResponseDoc
+// @Failure 403 {object} ErrorResponseDoc
 // @Failure 502 {object} ErrorResponseDoc
 // @Failure 504 {object} ErrorResponseDoc
 // @Failure 500 {object} ErrorResponseDoc
@@ -70,14 +66,20 @@ func (h *Handler) restoreBlocking(c *gin.Context) {
 		return
 	}
 
-	settings, err := h.client.GetSettings(c.Request.Context())
-	if err != nil {
-		h.writeUpstreamError(c, err)
-		return
-	}
-
 	resp := restoreResponse{OK: true}
 	resp.Data.Restored = true
-	resp.Data.Status = h.toBlockingStatus(settings, time.Now().UTC())
+	resp.Data.Status = h.statusAfterChange(c)
 	c.JSON(http.StatusOK, resp)
+}
+
+// statusAfterChange returns nil when the status cannot be read. The change itself
+// has already been applied, so that must not be reported as a failure.
+func (h *Handler) statusAfterChange(c *gin.Context) *blockingStatus {
+	settings, err := h.client.GetSettings(c.Request.Context())
+	if err != nil {
+		h.logUpstreamError(c, err)
+		return nil
+	}
+	status := h.toBlockingStatus(settings, time.Now().UTC())
+	return &status
 }

@@ -34,7 +34,9 @@ definitions:
       requested_minutes:
         type: integer
       status:
-        $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+        allOf:
+        - $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+        x-nullable: true
     type: object
   internal_httpapi.DisableResponseDoc:
     properties:
@@ -72,7 +74,9 @@ definitions:
       restored:
         type: boolean
       status:
-        $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+        allOf:
+        - $ref: '#/definitions/internal_httpapi.BlockingStatusDoc'
+        x-nullable: true
     type: object
   internal_httpapi.RestoreResponseDoc:
     properties:
@@ -96,6 +100,8 @@ paths:
       consumes:
       - application/json
       description: Disables Technitium blocking for the requested duration in minutes.
+        The returned status is null if the change succeeded but could not be read
+        back.
       parameters:
       - description: Disable request
         in: body
@@ -118,6 +124,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
         "500":
           description: Internal Server Error
           schema:
@@ -137,7 +147,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Re-enables Technitium blocking immediately.
+      description: Re-enables Technitium blocking immediately. The returned status
+        is null if the change succeeded but could not be read back.
       produces:
       - application/json
       responses:
@@ -147,6 +158,10 @@ paths:
             $ref: '#/definitions/internal_httpapi.RestoreResponseDoc'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/internal_httpapi.ErrorResponseDoc'
         "500":
